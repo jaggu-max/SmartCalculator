@@ -1,10 +1,8 @@
 import {
   browserLocalPersistence,
-  getRedirectResult,
   onAuthStateChanged,
   setPersistence,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase-config.js";
@@ -13,7 +11,7 @@ const ERROR_MESSAGES = {
   "auth/popup-closed-by-user": "Sign-in was cancelled. Please try again.",
   "auth/cancelled-popup-request": "A sign-in window is already open.",
   "auth/popup-blocked":
-    "Popup was blocked by your browser. Redirecting to Google Sign-In...",
+    "Popup was blocked by your browser. Please allow popups for this site and try again.",
   "auth/unauthorized-domain":
     "This domain is not authorized for Firebase Authentication. Add this hostname in Firebase Console under Authentication > Settings > Authorized domains.",
   "auth/operation-not-allowed":
@@ -24,6 +22,8 @@ const ERROR_MESSAGES = {
     "This account has been disabled. Please contact support.",
   "auth/account-exists-with-different-credential":
     "An account already exists with the same email using a different sign-in method.",
+  "auth/web-storage-unsupported":
+    "Browser storage is disabled or unsupported. Enable cookies/storage and try again.",
   "auth/internal-error":
     "Authentication service encountered an unexpected error. Please try again.",
 };
@@ -40,30 +40,17 @@ export async function ensurePersistence() {
   await setPersistence(auth, browserLocalPersistence);
 }
 
-export async function completeRedirectSignIn() {
-  try {
-    await getRedirectResult(auth);
-  } catch (error) {
-    throw error;
-  }
+export async function waitForAuthReady() {
+  await ensurePersistence();
+  await auth.authStateReady();
+  return auth.currentUser;
 }
 
 export async function signInWithGoogle() {
   await ensurePersistence();
-
-  try {
-    const result = await signInWithPopup(auth, googleProvider);
-    return result.user;
-  } catch (error) {
-    if (
-      error?.code === "auth/popup-blocked" ||
-      error?.code === "auth/operation-not-supported-in-this-environment"
-    ) {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    }
-    throw error;
-  }
+  const result = await signInWithPopup(auth, googleProvider);
+  await auth.authStateReady();
+  return result.user;
 }
 
 export async function logoutUser() {

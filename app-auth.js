@@ -1,6 +1,7 @@
 import {
   getAuthErrorMessage,
   logoutUser,
+  waitForAuthReady,
   watchAuthState,
 } from "./auth.js";
 
@@ -12,6 +13,16 @@ const userNameEl = document.getElementById("user-name");
 const userEmailEl = document.getElementById("user-email");
 const logoutBtn = document.getElementById("logout-btn");
 const authErrorEl = document.getElementById("auth-error");
+
+let isRedirecting = false;
+
+function redirectToLogin() {
+  if (isRedirecting) return;
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith("/login.html") || path.endsWith("/login")) return;
+  isRedirecting = true;
+  window.location.replace("./login.html");
+}
 
 function getInitials(name, email) {
   const source = (name || email || "U").trim();
@@ -46,16 +57,35 @@ userAvatarEl.addEventListener("error", () => {
   userAvatarFallbackEl.hidden = false;
 });
 
-watchAuthState((user) => {
-  if (!user) {
-    window.location.replace("login.html");
+async function initProtectedApp() {
+  try {
+    const initialUser = await waitForAuthReady();
+    if (!initialUser) {
+      redirectToLogin();
+      return;
+    }
+
+    renderUserProfile(initialUser);
+    authGateEl.hidden = true;
+    appShellEl.hidden = false;
+  } catch (error) {
+    authErrorEl.textContent = getAuthErrorMessage(error);
+    authErrorEl.hidden = false;
+    redirectToLogin();
     return;
   }
 
-  renderUserProfile(user);
-  authGateEl.hidden = true;
-  appShellEl.hidden = false;
-});
+  watchAuthState((user) => {
+    if (!user) {
+      redirectToLogin();
+      return;
+    }
+
+    renderUserProfile(user);
+    authGateEl.hidden = true;
+    appShellEl.hidden = false;
+  });
+}
 
 logoutBtn.addEventListener("click", async () => {
   authErrorEl.hidden = true;
@@ -64,7 +94,7 @@ logoutBtn.addEventListener("click", async () => {
 
   try {
     await logoutUser();
-    window.location.replace("login.html");
+    redirectToLogin();
   } catch (error) {
     authErrorEl.textContent = getAuthErrorMessage(error);
     authErrorEl.hidden = false;
@@ -72,3 +102,5 @@ logoutBtn.addEventListener("click", async () => {
     logoutBtn.textContent = "Logout";
   }
 });
+
+initProtectedApp();

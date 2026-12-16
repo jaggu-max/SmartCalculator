@@ -1,7 +1,7 @@
 import {
-  completeRedirectSignIn,
   getAuthErrorMessage,
   signInWithGoogle,
+  waitForAuthReady,
   watchAuthState,
 } from "./auth.js";
 
@@ -10,6 +10,9 @@ const loginControlsEl = document.getElementById("login-controls");
 const googleBtn = document.getElementById("google-signin-btn");
 const googleBtnText = googleBtn.querySelector(".google-btn-text");
 const errorBannerEl = document.getElementById("error-banner");
+
+let isRedirecting = false;
+let isSigningIn = false;
 
 function showError(message) {
   errorBannerEl.textContent = message;
@@ -33,38 +36,57 @@ function showLoginForm() {
   loginControlsEl.hidden = false;
 }
 
-if (window.location.protocol === "file:") {
-  showLoginForm();
-  showError(
-    "Firebase Google Authentication requires HTTP/HTTPS (such as http://localhost or a deployed web domain), not file://."
-  );
+function redirectToCalculator() {
+  if (isRedirecting) return;
+  const path = window.location.pathname.toLowerCase();
+  if (path.endsWith("/index.html") || path === "/") return;
+  isRedirecting = true;
+  window.location.replace("./index.html");
 }
 
-// Handle redirect-based sign-in results (used when popups are blocked).
-completeRedirectSignIn().catch((error) => {
-  showLoginForm();
-  showError(getAuthErrorMessage(error));
-});
-
-watchAuthState((user) => {
-  if (user) {
-    window.location.replace("index.html");
+async function initLoginPage() {
+  if (window.location.protocol === "file:") {
+    showLoginForm();
+    showError(
+      "Firebase Google Authentication requires HTTP/HTTPS (such as http://localhost or a deployed web domain), not file://."
+    );
     return;
   }
+
+  try {
+    const existingUser = await waitForAuthReady();
+    if (existingUser) {
+      redirectToCalculator();
+      return;
+    }
+  } catch (error) {
+    showError(getAuthErrorMessage(error));
+  }
+
   showLoginForm();
-});
+
+  watchAuthState((user) => {
+    if (user && !isSigningIn) {
+      redirectToCalculator();
+    }
+  });
+}
 
 googleBtn.addEventListener("click", async () => {
   clearError();
   setLoading(true);
+  isSigningIn = true;
 
   try {
     const user = await signInWithGoogle();
     if (user) {
-      window.location.replace("index.html");
+      redirectToCalculator();
     }
   } catch (error) {
+    isSigningIn = false;
     showError(getAuthErrorMessage(error));
     setLoading(false);
   }
 });
+
+initLoginPage();
