@@ -1,7 +1,5 @@
 import {
-  browserLocalPersistence,
   onAuthStateChanged,
-  setPersistence,
   signInWithPopup,
   signOut,
 } from "firebase/auth";
@@ -36,21 +34,16 @@ export function getAuthErrorMessage(error) {
   return error.message || "Authentication failed. Please try again.";
 }
 
-export async function ensurePersistence() {
-  await setPersistence(auth, browserLocalPersistence);
-}
-
 export async function waitForAuthReady() {
-  await ensurePersistence();
   await auth.authStateReady();
   return auth.currentUser;
 }
 
-export async function signInWithGoogle() {
-  await ensurePersistence();
-  const result = await signInWithPopup(auth, googleProvider);
-  await auth.authStateReady();
-  return result.user;
+export function signInWithGoogle() {
+  return signInWithPopup(auth, googleProvider).then(async (result) => {
+    await auth.authStateReady();
+    return result.user;
+  });
 }
 
 export async function logoutUser() {

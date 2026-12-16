@@ -1,6 +1,7 @@
+import { signInWithPopup } from "firebase/auth";
+import { auth, googleProvider } from "./firebase-config.js";
 import {
   getAuthErrorMessage,
-  signInWithGoogle,
   waitForAuthReady,
   watchAuthState,
 } from "./auth.js";
@@ -73,13 +74,17 @@ async function initLoginPage() {
 }
 
 googleBtn.addEventListener("click", async () => {
+  if (isSigningIn) return;
   clearError();
   setLoading(true);
   isSigningIn = true;
 
   try {
-    const user = await signInWithGoogle();
-    if (user) {
+    // Call signInWithPopup synchronously in the click handler (no prior await)
+    // so the browser preserves the user-gesture activation token.
+    const result = await signInWithPopup(auth, googleProvider);
+    await auth.authStateReady();
+    if (result?.user) {
       redirectToCalculator();
     }
   } catch (error) {
