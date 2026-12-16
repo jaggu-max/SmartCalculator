@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "firebase/app": "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js",
+        "firebase/analytics": "https://www.gstatic.com/firebasejs/11.0.0/firebase-analytics.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js"
+      }
+    }
+  </script>
+  <script type="module" src="app-auth.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div id="auth-gate" class="auth-gate" role="status" aria-live="polite">
+    <span class="auth-spinner" aria-hidden="true"></span>
+    <span>Verifying session...</span>
+  </div>
+
+  <main id="app-shell" class="page" hidden>
+    <header class="user-bar" aria-label="Signed-in account">
+      <div class="user-profile">
+        <img id="user-avatar" class="user-avatar" alt="" referrerpolicy="no-referrer" hidden />
+        <div id="user-avatar-fallback" class="user-avatar-fallback" aria-hidden="true">U</div>
+        <div class="user-meta">
+          <div id="user-name" class="user-name"></div>
+          <div id="user-email" class="user-email"></div>
+        </div>
+      </div>
+      <button type="button" id="logout-btn" class="btn-logout">Logout</button>
+    </header>
+
+    <div id="auth-error" class="auth-error" role="alert" hidden></div>
+
+    <section class="calculator" role="application" aria-label="Calculator">
+      <div class="display">
+        <div class="expression" id="expression" aria-live="off"></div>
+        <div class="output" id="output" aria-live="polite">0</div>
+      </div>
+
+      <div class="keypad" role="group" aria-label="Calculator keypad">
+        <button type="button" class="btn btn-util" data-action="clear" aria-label="All Clear">AC</button>
+        <button type="button" class="btn btn-util" data-action="backspace" aria-label="Backspace">&#9003;</button>
+        <button type="button" class="btn btn-util" data-action="percent" aria-label="Percent">%</button>
+        <button type="button" class="btn btn-op" data-operator="/" aria-label="Divide">&divide;</button>
+
+        <button type="button" class="btn" data-digit="7">7</button>
+        <button type="button" class="btn" data-digit="8">8</button>
+        <button type="button" class="btn" data-digit="9">9</button>
+        <button type="button" class="btn btn-op" data-operator="*" aria-label="Multiply">&times;</button>
+
+        <button type="button" class="btn" data-digit="4">4</button>
+        <button type="button" class="btn" data-digit="5">5</button>
+        <button type="button" class="btn" data-digit="6">6</button>
+        <button type="button" class="btn btn-op" data-operator="-" aria-label="Subtract">&minus;</button>
+
+        <button type="button" class="btn" data-digit="1">1</button>
+        <button type="button" class="btn" data-digit="2">2</button>
+        <button type="button" class="btn" data-digit="3">3</button>
+        <button type="button" class="btn btn-op" data-operator="+" aria-label="Add">+</button>
+
+        <button type="button" class="btn" data-action="negate" aria-label="Toggle sign">&plusmn;</button>
+        <button type="button" class="btn" data-digit="0">0</button>
+        <button type="button" class="btn" data-action="decimal" aria-label="Decimal point">.</button>
+        <button type="button" class="btn btn-eq" data-action="equals" aria-label="Equals">=</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
